@@ -1,0 +1,44 @@
+name: Release repo guard
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: Release repo guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+
+      - name: Verify artifact-only repository layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          forbidden=(
+            src
+            scripts
+            supabase
+            native
+            package.json
+            package-lock.json
+            forge.config.js
+            .env
+          )
+          for path in "${forbidden[@]}"; do
+            if [ -e "$path" ]; then
+              echo "::error::Promethee-releases must not contain source repo path: $path"
+              exit 1
+            fi
+          done
